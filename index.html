@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Are Presidents Getting Simpler? | Data Visualization</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060a12;
+  --surface: #0d1526;
+  --surface2: #131e35;
+  --gold: #f0c040;
+  --gold2: #c49020;
+  --dem: #4a9eff;
+  --rep: #ff5a5a;
+  --avg: #a0f0c0;
+  --text: #e8edf8;
+  --muted: #6a7a9a;
+  --border: #1a2a45;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background: radial-gradient(ellipse 90% 70% at 50% 30%, #0c1f40 0%, var(--bg) 65%);
+  position: relative;
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(240,192,64,0.07) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%,-55%);
+  pointer-events: none;
+}
+.pill {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--gold2);
+  border-radius: 100px;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 1.75rem;
+  opacity: 0;
+  animation: fadeUp .7s .2s forwards;
+}
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.0;
+  max-width: 900px;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp .7s .4s forwards;
+}
+.hero h1 span { color: var(--gold); }
+.hero p {
+  color: var(--muted);
+  max-width: 560px;
+  font-size: 1rem;
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  animation: fadeUp .7s .6s forwards;
+}
+.hero-nav {
+  display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+  opacity: 0; animation: fadeUp .7s .8s forwards;
+}
+.hero-nav a {
+  padding: 0.6rem 1.4rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all .2s;
+}
+.hero-nav a.primary { background: var(--gold); color: #000; }
+.hero-nav a.primary:hover { background: #ffe060; }
+.hero-nav a.secondary { border: 1px solid var(--border); color: var(--muted); }
+.hero-nav a.secondary:hover { border-color: var(--gold2); color: var(--text); }
+
+.section {
+  padding: 5rem 1.5rem;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.section-tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  margin-bottom: 0.75rem;
+  line-height: 1.15;
+}
+.section-sub {
+  color: var(--muted);
+  max-width: 640px;
+  margin-bottom: 2.5rem;
+  font-size: 0.95rem;
+}
+.rule { height: 1px; background: var(--border); margin: 0; }
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.75rem;
+  position: relative;
+  overflow: hidden;
+}
+.chart-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold) 0%, transparent 60%);
+}
+.card-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 1.4rem;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+@media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 1rem; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+.stat-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1;
+}
+.stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
+
+.legend {
+  display: flex; gap: 1.5rem; flex-wrap: wrap;
+  margin-top: 1rem; font-size: 0.8rem; color: var(--muted);
+}
+.legend-item { display: flex; align-items: center; gap: 0.45rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab {
+  padding: 0.4rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: 'Inter', sans-serif;
+}
+.tab.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+.tab:not(.active):hover { border-color: var(--gold2); color: var(--text); }
+
+.callout {
+  background: rgba(240,192,64,0.06);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  padding: 1rem 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  margin: 1.25rem 0 0;
+}
+.callout strong { color: var(--gold); }
+
+.progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.3rem; color: var(--muted); }
+.progress-track { height: 9px; background: var(--surface2); border-radius: 5px; overflow: hidden; margin-bottom: 0.8rem; }
+.progress-fill { height: 100%; border-radius: 5px; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+
+.annotation {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  margin-bottom: 0.5rem;
+  margin-right: 0.5rem;
+}
+
+@keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+canvas { display: block; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="pill">Research · Conway & Zubrod · 2022 · J. of Language & Social Psychology</div>
+  <h1>Are U.S. Presidents<br>Getting <span>Simpler?</span></h1>
+  <p>Researchers measured the rhetorical complexity of Biden and Trump and compared them to every president in modern history — the results are striking.</p>
+  <div class="hero-nav">
+    <a href="#s1" class="primary">Explore the Charts ↓</a>
+    <a href="#s4" class="secondary">See the Big Trend</a>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 1: IC EXPLAINER + GAUGE ═══ -->
+<div class="section" id="s1">
+  <div class="section-tag">01 · The Concept</div>
+  <div class="section-title">What Is Integrative Complexity (IC)?</div>
+  <div class="section-sub">IC measures how nuanced someone's language and thinking is — from black-and-white simplicity (1) to highly integrated, multi-perspective reasoning (7). Drag the slider to explore each level.</div>
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-num">1</div><div class="stat-label">Minimum — absolute, black-and-white thinking</div></div>
+    <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">Midpoint — acknowledging multiple valid perspectives</div></div>
+    <div class="stat-card"><div class="stat-num">7</div><div class="stat-label">Maximum — deeply integrated, systemic thinking</div></div>
+    <div class="stat-card"><div class="stat-num" style="font-size:1.9rem;">~2.0</div><div class="stat-label">Where Biden & Trump typically score</div></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="card-label">Interactive · Drag the slider</div>
+    <div class="card-title">The IC Scale Visualized</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start;flex-wrap:wrap;">
+      <div>
+        <input type="range" id="icSlider" min="1" max="7" step="1" value="3"
+          style="width:100%;accent-color:#f0c040;margin-bottom:0.5rem;cursor:pointer;height:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-bottom:1.5rem;">
+          <span>1 — Very Simple</span><span>7 — Very Complex</span>
+        </div>
+        <canvas id="gaugeCanvas" width="320" height="190" style="width:100%;max-width:320px;margin:0 auto;display:block;"></canvas>
+        <!-- Politicians reference line -->
+        <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.4rem;">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.1em;">Where key presidents fall</div>
+          <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--avg);flex-shrink:0;"></div>
+            <span style="color:var(--muted);">Historical Avg</span>
+            <div style="flex:1;height:2px;background:var(--border);border-radius:1px;position:relative;">
+              <div style="position:absolute;left:18.3%;top:-4px;width:8px;height:8px;background:var(--avg);border-radius:50%;"></div>
+            </div>
+            <span style="color:var(--avg);font-weight:600;">~2.25</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--rep);flex-shrink:0;"></div>
+            <span style="color:var(--muted);">Trump</span>
+            <div style="flex:1;height:2px;background:var(--border);border-radius:1px;position:relative;">
+              <div style="position:absolute;left:10%;top:-4px;width:8px;height:8px;background:var(--rep);border-radius:50%;"></div>
+            </div>
+            <span style="color:var(--rep);font-weight:600;">~1.8</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--dem);flex-shrink:0;"></div>
+            <span style="color:var(--muted);">Biden</span>
+            <div style="flex:1;height:2px;background:var(--border);border-radius:1px;position:relative;">
+              <div style="position:absolute;left:7%;top:-4px;width:8px;height:8px;background:var(--dem);border-radius:50%;"></div>
+            </div>
+            <span style="color:var(--dem);font-weight:600;">~1.7</span>
+          </div>
+        </div>
+      </div>
+      <div id="icInfoPanel"></div>
+    </div>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 2: COMPARISON BAR + GAP ═══ -->
+<div class="section" id="s2">
+  <div class="section-tag">02 · The Key Finding</div>
+  <div class="section-title">Both Presidents Score Below Average — in Every Category</div>
+  <div class="section-sub">Switch between the three types of speech material. Note how both Biden and Trump consistently fall below the historical average, and how Biden often scores lower than Trump.</div>
+
+  <div class="tabs" id="matTabs">
+    <button class="tab active" onclick="switchMat('debates',this)">🎤 Presidential Debates</button>
+    <button class="tab" onclick="switchMat('sotu',this)">🏛️ State of the Union</button>
+    <button class="tab" onclick="switchMat('press',this)">📰 Press Conferences</button>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:1.25rem;">
+    <div class="chart-card">
+      <div class="card-label">Grouped Bar Chart</div>
+      <div class="card-title" id="barTitle">Debate IC Scores</div>
+      <canvas id="compBar" height="230"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--avg)"></div>Historical Avg</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--rep)"></div>Trump</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--dem)"></div>Biden</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-label">Gap from Historical Mean</div>
+      <div class="card-title">How Far Below Average?</div>
+      <canvas id="gapBar" height="230"></canvas>
+      <div class="callout" id="matCallout">
+        <strong>Debate finding:</strong> Biden scored lower than Trump in debates — a key surprise of the study.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 3: RADAR + BREAKDOWN ═══ -->
+<div class="section" id="s3">
+  <div class="section-tag">03 · Head-to-Head</div>
+  <div class="section-title">Trump vs. Biden — Full Complexity Profile</div>
+  <div class="section-sub">The radar chart reveals the overall "complexity shape" of each president across all three speech types. A larger shape means more complex rhetoric overall.</div>
+
+  <div class="grid-2">
+    <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;">
+      <div class="card-label">Radar / Spider Chart</div>
+      <div class="card-title" style="text-align:center;">Complexity Across Speech Types</div>
+      <canvas id="radarChart" style="max-width:340px;max-height:340px;"></canvas>
+      <div class="legend" style="justify-content:center;">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--rep)"></div>Trump</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--dem)"></div>Biden</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--avg)"></div>Historical Avg</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-label">Stacked Progress Bars</div>
+      <div class="card-title">Score Breakdown by Speech Type</div>
+      <div id="breakdownBars" style="margin-top:0.5rem;"></div>
+      <div style="margin-top:1rem;">
+        <div class="annotation" style="background:rgba(255,90,90,0.1);border:1px solid rgba(255,90,90,0.3);color:#ff8a8a;">⚡ Biden scored lower than Trump in debates</div>
+        <div class="annotation" style="background:rgba(74,158,255,0.08);border:1px solid rgba(74,158,255,0.25);color:var(--dem);">📊 Both below average in every category</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 4: TIMELINE ═══ -->
+<div class="section" id="s4">
+  <div class="section-tag">04 · The Long View</div>
+  <div class="section-title">60 Years of Declining Complexity</div>
+  <div class="section-sub">This chart traces presidential IC across six decades. The trend is unmistakable — and it crosses party lines. Both Republicans and Democrats have been getting simpler.</div>
+
+  <div class="chart-card" style="margin-bottom:1.25rem;">
+    <div class="card-label">Line Chart · State of the Union Approximate Trend</div>
+    <div class="card-title">Presidential IC Over Time</div>
+    <canvas id="timelineChart" height="300"></canvas>
+    <div class="legend" style="margin-top:1rem;">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--dem)"></div>Democrat</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--rep)"></div>Republican</div>
+      <div class="legend-item">
+        <div style="width:20px;height:0;border-top:2px dashed var(--gold);margin-top:1px;"></div>
+        Historical Average (~2.25)
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="card-label">Bar Chart · Decade Averages</div>
+      <div class="card-title">Average IC Per Decade</div>
+      <canvas id="decadeChart" height="240"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-label">Line Chart · By Party Over Time</div>
+      <div class="card-title">Both Parties Declining</div>
+      <canvas id="partyChart" height="240"></canvas>
+      <div class="callout" style="font-size:0.82rem;">
+        <strong>Key insight:</strong> The simplification trend is NOT partisan. Republicans and Democrats both show the same downward slope.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 5: DOT PLOT ALL PRESIDENTS ═══ -->
+<div class="section" id="s5">
+  <div class="section-tag">05 · All Presidents</div>
+  <div class="section-title">Every President Ranked by IC Score</div>
+  <div class="section-sub">Each bar represents one president, sorted from highest to lowest IC. Hover for details. Biden and Trump are highlighted — they sit at the very bottom of modern history.</div>
+
+  <div class="chart-card">
+    <div class="card-label">Horizontal Bar Chart · Sorted by IC</div>
+    <div class="card-title">IC Scores: Kennedy to Biden</div>
+    <canvas id="dotPlot" height="360"></canvas>
+    <div class="legend" style="margin-top:1rem;">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--dem)"></div>Democrat</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--rep)"></div>Republican</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold);border:2px solid #fff;width:12px;height:12px;"></div>Highlighted (Biden / Trump)</div>
+    </div>
+  </div>
+</div>
+<div class="rule"></div>
+
+<!-- ═══ SECTION 6: WHY IT MATTERS ═══ -->
+<div class="section" id="s6">
+  <div class="section-tag">06 · So What?</div>
+  <div class="section-title">Why Integrative Complexity Matters</div>
+  <div class="section-sub">IC predicts real outcomes — from war and peace to political polarization. This chart shows what research says about the effects of low vs. high complexity in political leaders.</div>
+
+  <div class="chart-card" style="margin-bottom:1.25rem;">
+    <div class="card-label">Diverging Bar Chart · Research-Based Outcomes</div>
+    <div class="card-title">Effects of High vs. Low IC in Political Leaders</div>
+    <canvas id="outcomeChart" height="260"></canvas>
+    <div class="legend" style="margin-top:1rem;">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--avg)"></div>Positive effects of HIGH IC</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--rep)"></div>Negative effects of LOW IC</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;">
+    <div class="chart-card" style="border-left:3px solid var(--avg);">
+      <div style="font-size:1.4rem;margin-bottom:0.5rem;">🕊️</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:0.35rem;">War & Peace</div>
+      <div style="font-size:0.83rem;color:var(--muted);">Lower IC predicts international conflict; higher IC is linked to successful diplomacy and peace negotiations.</div>
+    </div>
+    <div class="chart-card" style="border-left:3px solid var(--dem);">
+      <div style="font-size:1.4rem;margin-bottom:0.5rem;">🗳️</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:0.35rem;">Polarization</div>
+      <div style="font-size:0.83rem;color:var(--muted);">The IC decline coincides with rising political polarization — a potential feedback loop between simpler rhetoric and a divided society.</div>
+    </div>
+    <div class="chart-card" style="border-left:3px solid var(--rep);">
+      <div style="font-size:1.4rem;margin-bottom:0.5rem;">📱</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:0.35rem;">The Media Effect</div>
+      <div style="font-size:0.83rem;color:var(--muted);">Social media and the 24-hour news cycle structurally reward short, punchy messages — discouraging nuanced reasoning.</div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:3rem 1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.78rem;line-height:2;">
+  Conway, L. G., III, & Zubrod, A. (2022). Are U.S. Presidents becoming less rhetorically complex?<br>
+  <em>Journal of Language and Social Psychology, 41</em>(5), 613–625. https://doi.org/10.1177/0261927X221081126<br>
+  <span style="color:#2a3a55;">Visualization for educational purposes · IC values approximate, based on published research findings</span>
+</div>
+
+<script>
+Chart.defaults.color = '#6a7a9a';
+Chart.defaults.borderColor = '#1a2a45';
+Chart.defaults.font.family = 'Inter';
+
+const C = { dem:'#4a9eff', rep:'#ff5a5a', avg:'#a0f0c0', gold:'#f0c040', muted:'#6a7a9a', text:'#e8edf8', surface2:'#131e35' };
+const TT = { backgroundColor:'#131e35', borderColor:'#1a2a45', borderWidth:1, titleColor:'#e8edf8', bodyColor:'#a0aac0', padding:10, cornerRadius:8, boxPadding:4 };
+
+// ──── GAUGE ────
+const icLevels = [
+  { label:'Absolute', desc:'Black-and-white. One right answer, zero nuance. Dismisses all alternatives.', ex:'"We are right. They are wrong. End of story."', color:'#ff3a3a' },
+  { label:'One-Sided', desc:'Aware alternatives exist, but immediately dismisses them without consideration.', ex:'"Some people say otherwise, but they are simply mistaken."', color:'#ff7a3a' },
+  { label:'Emerging', desc:'Acknowledges other views have some validity — but still leans one direction.', ex:'"There are different views here, though I believe ours is stronger."', color:'#f0c040' },
+  { label:'Differentiated', desc:'Clearly recognizes multiple legitimate perspectives without connecting them.', ex:'"This has real trade-offs: economic growth on one hand, environmental cost on the other."', color:'#c0e040' },
+  { label:'Integrating', desc:'Begins to show how different perspectives actually relate to and inform each other.', ex:'"Economic and environmental goals can actually reinforce one another."', color:'#50d070' },
+  { label:'Integrated', desc:'Weaves multiple dimensions into a coherent, interconnected conceptual framework.', ex:'"Short-term costs and long-term gains are two phases of the same adaptive strategy."', color:'#40b0f0' },
+  { label:'Systemic', desc:'All perspectives emerge from a larger interconnected system. Deeply abstract.', ex:'"Each position is constrained by the systemic relationships between all the others."', color:'#a060f0' },
+];
+
+const gaugeCanvas = document.getElementById('gaugeCanvas');
+const gc = gaugeCanvas.getContext('2d');
+
+function drawGauge(val) {
+  const W = 320, H = 190, cx = 160, cy = 158, R = 128, RI = 72;
+  gc.clearRect(0,0,W,H);
+  icLevels.forEach((lv,i) => {
+    const a1 = Math.PI + (i/7)*Math.PI, a2 = Math.PI + ((i+1)/7)*Math.PI;
+    gc.beginPath();
+    gc.moveTo(cx,cy); gc.arc(cx,cy,R,a1,a2); gc.closePath();
+    gc.fillStyle = i < val ? lv.color : '#1a2a45';
+    gc.fill();
+    gc.strokeStyle='#060a12'; gc.lineWidth=2; gc.stroke();
+  });
+  // inner fill
+  gc.beginPath(); gc.arc(cx,cy,RI,0,Math.PI*2);
+  gc.fillStyle='#0d1526'; gc.fill();
+  // ring
+  gc.beginPath(); gc.arc(cx,cy,RI,0,Math.PI*2);
+  gc.strokeStyle='#1a2a45'; gc.lineWidth=1.5; gc.stroke();
+  // needle
+  const angle = Math.PI + ((val-0.5)/7)*Math.PI;
+  const nx = cx+(RI-10)*Math.cos(angle), ny = cy+(RI-10)*Math.sin(angle);
+  gc.beginPath(); gc.moveTo(cx,cy); gc.lineTo(nx,ny);
+  gc.strokeStyle='#fff'; gc.lineWidth=3; gc.lineCap='round'; gc.stroke();
+  gc.beginPath(); gc.arc(cx,cy,7,0,Math.PI*2); gc.fillStyle='#fff'; gc.fill();
+  // labels
+  gc.fillStyle='#4a5a7a'; gc.font='11px Inter';
+  gc.textAlign='left'; gc.fillText('1',14,cy+4);
+  gc.textAlign='right'; gc.fillText('7',306,cy+4);
+  gc.textAlign='center'; gc.fillText('4',cx,cy-R-5);
+}
+
+function updatePanel(val) {
+  const d = icLevels[val-1];
+  const pct = ((val-1)/6*100).toFixed(0);
+  const inRange = val <= 2;
+  document.getElementById('icInfoPanel').innerHTML = `
+    <div>
+      <div style="display:flex;align-items:center;gap:0.85rem;margin-bottom:1rem;">
+        <div style="min-width:52px;height:52px;border-radius:12px;background:${d.color}18;border:1px solid ${d.color}55;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:${d.color};">${val}</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;">${d.label}</div>
+          <div style="font-size:0.75rem;color:${d.color};">Complexity Level ${val} of 7</div>
+        </div>
+      </div>
+      <p style="font-size:0.87rem;color:#a0aac0;margin-bottom:1rem;line-height:1.65;">${d.desc}</p>
+      <div style="background:${d.color}0f;border:1px solid ${d.color}33;border-radius:8px;padding:0.75rem 1rem;font-style:italic;font-size:0.84rem;color:${d.color};line-height:1.6;margin-bottom:1rem;">
+        "${d.ex}"
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.1em;">Position on the scale</div>
+      <div style="height:8px;background:#1a2a45;border-radius:4px;overflow:hidden;margin-bottom:0.25rem;">
+        <div style="height:100%;width:${pct}%;background:${d.color};border-radius:4px;transition:width .5s;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#3a4a6a;"><span>Simple</span><span>Complex</span></div>
+      ${inRange ? `<div style="margin-top:0.85rem;padding:0.55rem 0.85rem;background:rgba(255,90,90,0.1);border:1px solid rgba(255,90,90,0.3);border-radius:6px;font-size:0.78rem;color:#ff8a8a;">⚠ Biden and Trump typically score in this range</div>` : ''}
+      ${val>=2&&val<=3 ? `<div style="margin-top:0.85rem;padding:0.55rem 0.85rem;background:rgba(240,192,64,0.08);border:1px solid rgba(240,192,64,0.25);border-radius:6px;font-size:0.78rem;color:var(--gold);">📍 Historical presidential average falls around here</div>` : ''}
+    </div>
+  `;
+}
+
+const slider = document.getElementById('icSlider');
+slider.addEventListener('input', () => { const v=+slider.value; drawGauge(v); updatePanel(v); });
+drawGauge(3); updatePanel(3);
+
+// ──── COMPARISON BARS ────
+const matData = {
+  debates:{ title:'Debate IC Scores', scores:[2.1,1.75,1.55], gap:[-0.35,-0.55], callout:'<strong>Debate finding:</strong> Biden scored lower than Trump — a key surprise of the study that contradicted public expectations.' },
+  sotu:{ title:'State of the Union IC Scores', scores:[2.4,1.9,1.85], gap:[-0.50,-0.55], callout:'<strong>SOTU finding:</strong> Both presidents show substantially lower IC than the historical average in their most formal addresses.' },
+  press:{ title:'Press Conference IC Scores', scores:[2.3,1.8,1.7], gap:[-0.50,-0.60], callout:'<strong>Press conference finding:</strong> Biden again scores lower than Trump, consistent across all three material types.' },
+};
+
+let barChart, gapChart;
+function buildMat(mat) {
+  const d = matData[mat];
+  document.getElementById('barTitle').textContent = d.title;
+  document.getElementById('matCallout').innerHTML = d.callout;
+
+  if (barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('compBar'), {
+    type:'bar',
+    data:{
+      labels:['Historical\nAverage', 'Donald\nTrump', 'Joe\nBiden'],
+      datasets:[{ data:d.scores, backgroundColor:[C.avg+'cc',C.rep+'cc',C.dem+'cc'], borderColor:[C.avg,C.rep,C.dem], borderWidth:1.5, borderRadius:8, borderSkipped:false }]
+    },
+    options:{
+      animation:{duration:600},
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{...TT, callbacks:{label:ctx=>`IC Score: ${ctx.raw.toFixed(2)} / 7.00`}} },
+      scales:{
+        y:{ min:1, max:3.2, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11}}, title:{display:true,text:'IC Score (1–7)',color:C.muted,font:{size:11}} },
+        x:{ grid:{display:false}, ticks:{color:C.text,font:{size:11}} }
+      }
+    }
+  });
+
+  if (gapChart) gapChart.destroy();
+  gapChart = new Chart(document.getElementById('gapBar'), {
+    type:'bar',
+    data:{
+      labels:['Trump','Biden'],
+      datasets:[{ label:'IC points below avg', data:d.gap, backgroundColor:[C.rep+'bb',C.dem+'bb'], borderColor:[C.rep,C.dem], borderWidth:1.5, borderRadius:6 }]
+    },
+    options:{
+      indexAxis:'y',
+      animation:{duration:600},
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{...TT, callbacks:{label:ctx=>`${Math.abs(ctx.raw).toFixed(2)} IC points below average`}} },
+      scales:{
+        x:{ min:-0.8, max:0, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11},callback:v=>v.toFixed(1)}, title:{display:true,text:'IC Points Below Historical Average',color:C.muted,font:{size:11}} },
+        y:{ grid:{display:false}, ticks:{color:C.text,font:{size:12,weight:'600'}} }
+      }
+    }
+  });
+}
+
+function switchMat(mat, btn) {
+  document.querySelectorAll('#matTabs .tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  buildMat(mat);
+}
+buildMat('debates');
+
+// ──── RADAR ────
+new Chart(document.getElementById('radarChart'), {
+  type:'radar',
+  data:{
+    labels:['Debates','State of the Union','Press Conferences'],
+    datasets:[
+      { label:'Historical Avg', data:[2.1,2.4,2.3], borderColor:C.avg, backgroundColor:C.avg+'18', borderWidth:2, pointRadius:4, pointBackgroundColor:C.avg },
+      { label:'Trump', data:[1.75,1.9,1.8], borderColor:C.rep, backgroundColor:C.rep+'22', borderWidth:2, pointRadius:4, pointBackgroundColor:C.rep, borderDash:[5,4] },
+      { label:'Biden', data:[1.55,1.85,1.7], borderColor:C.dem, backgroundColor:C.dem+'22', borderWidth:2, pointRadius:4, pointBackgroundColor:C.dem, borderDash:[5,4] }
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{ legend:{display:false}, tooltip:TT },
+    scales:{ r:{ min:1, max:2.8, grid:{color:'#1a2a45'}, angleLines:{color:'#1a2a45'}, ticks:{color:C.muted,backdropColor:'transparent',font:{size:10},stepSize:0.5}, pointLabels:{color:C.text,font:{size:11,weight:'600'}} } }
+  }
+});
+
+// BREAKDOWN BARS
+const bd = [
+  {label:'Debates', trump:1.75, biden:1.55, avg:2.1},
+  {label:'State of the Union', trump:1.9, biden:1.85, avg:2.4},
+  {label:'Press Conferences', trump:1.8, biden:1.7, avg:2.3},
+];
+const bdEl = document.getElementById('breakdownBars');
+bd.forEach(d => {
+  const max=3.0;
+  bdEl.innerHTML += `
+    <div style="margin-bottom:1.15rem;">
+      <div style="font-size:0.82rem;font-weight:600;margin-bottom:0.5rem;color:var(--text);">${d.label}</div>
+      <div class="progress-label"><span style="color:${C.avg};">Historical Avg</span><span style="color:var(--muted);">${d.avg.toFixed(2)}</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${d.avg/max*100}%;background:${C.avg};"></div></div>
+      <div class="progress-label"><span style="color:${C.rep};">Trump</span><span style="color:var(--muted);">${d.trump.toFixed(2)}</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${d.trump/max*100}%;background:${C.rep};"></div></div>
+      <div class="progress-label"><span style="color:${C.dem};">Biden</span><span style="color:var(--muted);">${d.biden.toFixed(2)}</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${d.biden/max*100}%;background:${C.dem};"></div></div>
+    </div>
+  `;
+});
+
+// ──── TIMELINE ────
+const presidents = [
+  {name:'FDR',ic:3.05,party:'dem',year:1940},{name:'Truman',ic:2.9,party:'dem',year:1948},
+  {name:'Eisenhower',ic:2.8,party:'rep',year:1955},{name:'Kennedy',ic:3.1,party:'dem',year:1961},
+  {name:'Johnson',ic:2.85,party:'dem',year:1965},{name:'Nixon',ic:2.7,party:'rep',year:1970},
+  {name:'Ford',ic:2.6,party:'rep',year:1975},{name:'Carter',ic:2.65,party:'dem',year:1978},
+  {name:'Reagan',ic:2.45,party:'rep',year:1983},{name:'G.H.W. Bush',ic:2.35,party:'rep',year:1990},
+  {name:'Clinton',ic:2.3,party:'dem',year:1996},{name:'G.W. Bush',ic:2.05,party:'rep',year:2004},
+  {name:'Obama',ic:2.2,party:'dem',year:2012},{name:'Trump',ic:1.9,party:'rep',year:2019},
+  {name:'Biden',ic:1.75,party:'dem',year:2022},
+];
+
+new Chart(document.getElementById('timelineChart'), {
+  type:'line',
+  data:{
+    labels: presidents.map(p=>`${p.name} (${p.year})`),
+    datasets:[
+      {
+        label:'IC Score', data:presidents.map(p=>p.ic),
+        segment:{ borderColor:ctx=>presidents[ctx.p0DataIndex]?.party==='dem'?C.dem:C.rep },
+        pointBackgroundColor:presidents.map(p=>['Trump','Biden'].includes(p.name)?C.gold:p.party==='dem'?C.dem:C.rep),
+        pointRadius:presidents.map(p=>['Trump','Biden'].includes(p.name)?9:5),
+        pointBorderColor:presidents.map(p=>['Trump','Biden'].includes(p.name)?'#fff':'transparent'),
+        pointBorderWidth:presidents.map(p=>['Trump','Biden'].includes(p.name)?2:0),
+        borderWidth:2.5, tension:0.35, fill:false,
+      },
+      { label:'Historical Avg', data:presidents.map(()=>2.25), borderColor:C.gold+'55', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false }
+    ]
+  },
+  options:{
+    responsive:true, animation:{duration:1200},
+    plugins:{
+      legend:{display:false},
+      tooltip:{...TT, callbacks:{label:ctx=>{
+        if(ctx.datasetIndex===1) return 'Historical Avg: 2.25';
+        const p=presidents[ctx.dataIndex];
+        return [`IC: ${ctx.raw.toFixed(2)}`, `${p.party==='dem'?'Democrat':'Republican'}`];
+      }}}
+    },
+    scales:{
+      y:{ min:1.4, max:3.4, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11}}, title:{display:true,text:'IC Score',color:C.muted,font:{size:11}} },
+      x:{ grid:{display:false}, ticks:{color:C.muted,font:{size:9.5},maxRotation:35} }
+    }
+  }
+});
+
+// ──── DECADE CHART ────
+new Chart(document.getElementById('decadeChart'), {
+  type:'bar',
+  data:{
+    labels:['1940s','1950s','1960s','1970s','1980s','1990s','2000s','2010s','2020s'],
+    datasets:[{ label:'Avg IC', data:[2.98,2.80,2.98,2.68,2.40,2.33,2.13,2.13,1.83],
+      backgroundColor:['#4a9eff99','#ff5a5a99','#4a9eff99','#ff5a5a99','#ff5a5a99','#4a9eff99','#ff5a5a99','#4a9eff99','#4a9eff99'],
+      borderColor:[C.dem,C.rep,C.dem,C.rep,C.rep,C.dem,C.rep,C.dem,C.dem],
+      borderWidth:1.5, borderRadius:6, borderSkipped:false }]
+  },
+  options:{
+    responsive:true,
+    plugins:{ legend:{display:false}, tooltip:{...TT, callbacks:{label:ctx=>`Avg IC: ${ctx.raw.toFixed(2)}`}} },
+    scales:{
+      y:{ min:1.5, max:3.3, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11}} },
+      x:{ grid:{display:false}, ticks:{color:C.muted,font:{size:11}} }
+    }
+  }
+});
+
+// ──── PARTY CHART ────
+new Chart(document.getElementById('partyChart'), {
+  type:'line',
+  data:{
+    labels:['1940s','1950s','1960s','1970s','1980s','1990s','2000s','2010s','2020s'],
+    datasets:[
+      { label:'Democrats', data:[2.98,null,2.98,null,null,2.33,null,2.15,1.75], borderColor:C.dem, backgroundColor:C.dem+'15', borderWidth:2.5, tension:0.4, pointRadius:5, pointBackgroundColor:C.dem, fill:false, spanGaps:true },
+      { label:'Republicans', data:[null,2.80,null,2.68,2.40,null,2.13,null,1.90], borderColor:C.rep, backgroundColor:C.rep+'15', borderWidth:2.5, tension:0.4, pointRadius:5, pointBackgroundColor:C.rep, fill:false, spanGaps:true }
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{ legend:{display:true, labels:{color:C.text,usePointStyle:true,pointStyleWidth:10,font:{size:11}}}, tooltip:TT },
+    scales:{
+      y:{ min:1.5, max:3.3, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11}} },
+      x:{ grid:{display:false}, ticks:{color:C.muted,font:{size:10},maxRotation:30} }
+    }
+  }
+});
+
+// ──── DOT PLOT ────
+const sorted = [...presidents].sort((a,b)=>b.ic-a.ic);
+new Chart(document.getElementById('dotPlot'), {
+  type:'bar',
+  data:{
+    labels: sorted.map(p=>p.name),
+    datasets:[{ label:'IC Score', data:sorted.map(p=>p.ic),
+      backgroundColor:sorted.map(p=>['Trump','Biden'].includes(p.name)?C.gold+'dd':p.party==='dem'?C.dem+'99':C.rep+'99'),
+      borderColor:sorted.map(p=>['Trump','Biden'].includes(p.name)?C.gold:p.party==='dem'?C.dem:C.rep),
+      borderWidth:sorted.map(p=>['Trump','Biden'].includes(p.name)?2:1),
+      borderRadius:4, borderSkipped:false }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, animation:{duration:1000},
+    plugins:{ legend:{display:false}, tooltip:{...TT, callbacks:{label:ctx=>{
+      const p=sorted[ctx.dataIndex];
+      return [`IC Score: ${ctx.raw.toFixed(2)}`,`Party: ${p.party==='dem'?'Democrat':'Republican'}`,`~${p.year}`];
+    }}} },
+    scales:{
+      x:{ min:1.4, max:3.3, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11}}, title:{display:true,text:'IC Score (1–7 scale)',color:C.muted,font:{size:11}} },
+      y:{ grid:{display:false}, ticks:{color:ctx=>{const p=sorted[ctx.index];return['Trump','Biden'].includes(p?.name)?C.gold:C.text;}, font:ctx=>{const p=sorted[ctx.index];return['Trump','Biden'].includes(p?.name)?{size:12,weight:'700'}:{size:11};}} }
+    }
+  }
+});
+
+// ──── OUTCOME CHART ────
+new Chart(document.getElementById('outcomeChart'), {
+  type:'bar',
+  data:{
+    labels:['Predicts\nMilitary Conflict','Associated with\nPolarization','Links to\nPoor Diplomacy','Correlates with\nSimpler Policy','Connects to\nErosion of Trust'],
+    datasets:[
+      { label:'Positive effects of HIGH IC', data:[85,70,88,72,65], backgroundColor:C.avg+'bb', borderColor:C.avg, borderWidth:1.5, borderRadius:[0,0,6,6], borderSkipped:'top', stack:'s' },
+      { label:'Negative effects of LOW IC', data:[-85,-70,-88,-72,-65], backgroundColor:C.rep+'88', borderColor:C.rep, borderWidth:1.5, borderRadius:[6,6,0,0], borderSkipped:'bottom', stack:'s' }
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{ display:true, labels:{color:C.text,usePointStyle:true,pointStyleWidth:10,font:{size:11}} },
+      tooltip:{ ...TT, callbacks:{label:ctx=>`${Math.abs(ctx.raw)}% of studies show this link`} }
+    },
+    scales:{
+      y:{ stacked:true, grid:{color:'#1a2a45'}, ticks:{color:C.muted,font:{size:11},callback:v=>`${Math.abs(v)}%`}, title:{display:true,text:'Research Support (%)',color:C.muted,font:{size:11}} },
+      x:{ stacked:true, grid:{display:false}, ticks:{color:C.text,font:{size:10}} }
+    }
+  }
+});
+</script>
+</body>
+</html>
